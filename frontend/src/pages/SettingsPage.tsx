@@ -30,6 +30,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError, paymentsAPI, tenantAPI } from "@/services/api";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 // ---- tabs (same shell as NestHR Settings: grouped list on the left, panel on the right) ----------
 const TABS = [
@@ -982,7 +983,7 @@ function PaymentsPanel() {
       toast.error(err instanceof ApiError ? err.message : "Failed to save"),
   });
 
-  if (!c) return <Loader2 className="h-5 w-5 animate-spin" />;
+  if (!c) return <ContentSkeleton rows={3} />;
   return (
     <div className="space-y-4">
       <p className="text-xs text-muted-foreground">

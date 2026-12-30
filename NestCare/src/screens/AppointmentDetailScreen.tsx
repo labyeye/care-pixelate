@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   StyleSheet,
-  ActivityIndicator,
 } from 'react-native';
 import {
   User,
@@ -19,6 +18,7 @@ import Header from '../components/Header';
 import Card from '../components/Card';
 import Badge from '../components/Badge';
 import Button from '../components/Button';
+import Skeleton from '../components/Skeleton';
 
 const statusTone: Record<string, any> = {
   scheduled: 'primary',
@@ -50,9 +50,7 @@ export default function AppointmentDetailScreen({ route, navigation }: any) {
     <View style={[styles.wrap, { backgroundColor: colors.background }]}>
       <Header title="Appointment Details" onBack={() => navigation.goBack()} />
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <Skeleton />
       ) : !appointment ? (
         <View style={styles.center}>
           <Text style={{ color: colors.mutedText, fontWeight: '600' }}>

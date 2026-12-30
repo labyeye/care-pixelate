@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   TextInput,
   StyleSheet,
-  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Search, Stethoscope, ChevronRight } from 'lucide-react-native';
@@ -14,6 +13,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { doctorsAPI } from '../services/api';
 import Card from '../components/Card';
 import EmptyState from '../components/EmptyState';
+import Skeleton from '../components/Skeleton';
 
 export default function DoctorsScreen({ navigation }: any) {
   const insets = useSafeAreaInsets();
@@ -72,9 +72,7 @@ export default function DoctorsScreen({ navigation }: any) {
       </View>
 
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={filtered}
@@ -153,7 +151,6 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   searchInput: { flex: 1, height: 42, fontSize: 13, fontWeight: '600' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: 16, gap: 12 },
   card: {
     flexDirection: 'row',

@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Search, X } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
+import Skeleton from '../components/Skeleton';
 
 export const C = {
   primary: '#024BAB',
@@ -106,9 +107,7 @@ export function Screen({
         {right}
       </View>
       {loading ? (
-        <View style={s.center}>
-          <ActivityIndicator size="large" color={C.primary} />
-        </View>
+        <Skeleton />
       ) : (
         <View style={{ flex: 1 }}>{children}</View>
       )}

@@ -20,6 +20,7 @@ import Card from '../components/Card';
 import { meAPI, API_BASE } from '../services/api';
 import storage from '../utils/storage';
 import { Linking } from 'react-native';
+import Skeleton from '../components/Skeleton';
 
 const CATEGORIES = [
   {
@@ -51,16 +52,19 @@ export default function MedicalRecordsScreen({ navigation }: any) {
   const category = CATEGORIES.find(c => c.key === active)!;
   const [records, setRecords] = useState<any[]>([]);
   const [rx, setRx] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    meAPI
-      .records()
-      .then(r => setRecords(r.data || []))
-      .catch(() => {});
-    meAPI
-      .prescriptions()
-      .then(r => setRx(r.data || []))
-      .catch(() => {});
+    Promise.all([
+      meAPI
+        .records()
+        .then(r => setRecords(r.data || []))
+        .catch(() => {}),
+      meAPI
+        .prescriptions()
+        .then(r => setRx(r.data || []))
+        .catch(() => {}),
+    ]).then(() => setLoading(false));
   }, []);
 
   // Signed clinic prescriptions are always listed under Prescriptions, alongside uploaded files.
@@ -139,7 +143,8 @@ export default function MedicalRecordsScreen({ navigation }: any) {
           { paddingBottom: insets.bottom + 24 },
         ]}
       >
-        {items.length === 0 && (
+        {loading && items.length === 0 && <Skeleton flat />}
+        {!loading && items.length === 0 && (
           <Text style={{ color: colors.mutedText, fontWeight: '600' }}>
             Nothing here yet.
           </Text>

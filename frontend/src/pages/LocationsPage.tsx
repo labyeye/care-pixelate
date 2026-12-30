@@ -34,6 +34,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError, complianceAPI } from "@/services/api";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const empty = {
   name: "",
@@ -56,7 +57,7 @@ export default function LocationsPage() {
   const [q, setQ] = useState("");
   const [fStatus, setFStatus] = useState("all");
 
-  const { data: clinics } = useQuery({
+  const { data: clinics, isLoading } = useQuery({
     queryKey: ["clinics"],
     queryFn: complianceAPI.clinics,
   });
@@ -264,7 +265,9 @@ export default function LocationsPage() {
 
       <Card>
         <CardContent className="p-0">
-          {!clinics?.length ? (
+          {isLoading ? (
+            <ContentSkeleton />
+          ) : !clinics?.length ? (
             <p className="p-6 text-center text-muted-foreground">
               No locations yet.
             </p>

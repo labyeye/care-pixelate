@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   RefreshControl,
-  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -25,6 +24,7 @@ import { appointmentsAPI } from '../services/api';
 import Card from '../components/Card';
 import Badge from '../components/Badge';
 import { nbShadow } from '../theme';
+import Skeleton from '../components/Skeleton';
 
 const HEALTH_TIPS = [
   'Drink at least 8 glasses of water today to stay hydrated.',
@@ -148,9 +148,7 @@ export default function HomeScreen({ navigation }: any) {
       </View>
 
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <Skeleton variant="dashboard" rows={3} />
       ) : (
         <ScrollView
           contentContainerStyle={[
@@ -305,7 +303,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { padding: 16 },
   sectionLabel: {
     fontSize: 11,

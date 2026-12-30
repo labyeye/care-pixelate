@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   StyleSheet,
-  ActivityIndicator,
 } from 'react-native';
 import {
   GraduationCap,
@@ -19,6 +18,7 @@ import { doctorsAPI } from '../services/api';
 import Header from '../components/Header';
 import Card from '../components/Card';
 import Button from '../components/Button';
+import Skeleton from '../components/Skeleton';
 
 const DAY_LABELS: Record<string, string> = {
   mon: 'Monday',
@@ -53,9 +53,7 @@ export default function DoctorDetailScreen({ route, navigation }: any) {
     <View style={[styles.wrap, { backgroundColor: colors.background }]}>
       <Header title="Doctor Profile" onBack={() => navigation.goBack()} />
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <Skeleton />
       ) : !doctor ? (
         <View style={styles.center}>
           <Text style={{ color: colors.mutedText, fontWeight: '600' }}>

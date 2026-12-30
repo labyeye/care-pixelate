@@ -4,7 +4,6 @@ import {
   Text,
   FlatList,
   StyleSheet,
-  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Receipt } from 'lucide-react-native';
@@ -13,6 +12,7 @@ import { meAPI } from '../services/api';
 import Header from '../components/Header';
 import Card from '../components/Card';
 import Badge from '../components/Badge';
+import Skeleton from '../components/Skeleton';
 
 const statusTone: Record<string, any> = {
   paid: 'success',
@@ -41,7 +41,7 @@ export default function PaymentsScreen({ navigation }: any) {
     <View style={[styles.wrap, { backgroundColor: colors.background }]}>
       <Header title="Payments" onBack={() => navigation.goBack()} />
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
+        <Skeleton />
       ) : (
         <FlatList
           data={invoices}

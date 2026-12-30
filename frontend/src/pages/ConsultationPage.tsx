@@ -39,6 +39,7 @@ import {
   patientsAPI,
 } from "@/services/api";
 import type { Consultation, Doctor, Medicine, Patient, RxItem } from "@/types";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 // ---- form <-> Consultation model ------------------------------------------------------------------
 // Every field below maps 1:1 to backend/models/Consultation.js:
@@ -416,7 +417,7 @@ export default function ConsultationPage() {
         </div>
 
         {loading ? (
-          <p className="text-muted-foreground">Loading consultation…</p>
+          <ContentSkeleton rows={3} />
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] print:block">
             {/* ================= main form ================= */}

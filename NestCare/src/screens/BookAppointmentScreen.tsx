@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   TextInput,
   StyleSheet,
-  ActivityIndicator,
   Alert,
 } from 'react-native';
 import { Info } from 'lucide-react-native';
@@ -20,6 +19,7 @@ import {
 import Header from '../components/Header';
 import Button from '../components/Button';
 import Card from '../components/Card';
+import Skeleton from '../components/Skeleton';
 
 const DAYS_AHEAD = 7;
 const TIME_SLOTS = [
@@ -139,9 +139,7 @@ export default function BookAppointmentScreen({ navigation }: any) {
     <View style={[styles.wrap, { backgroundColor: colors.background }]}>
       <Header title="Book Appointment" onBack={() => navigation.goBack()} />
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <Skeleton />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
           {patients.length === 0 && (
@@ -330,7 +328,6 @@ export default function BookAppointmentScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: 16, paddingBottom: 40 },
   noteBox: {
     flexDirection: 'row',

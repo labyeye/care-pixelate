@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fmtCredits, useCredits } from "@/contexts/CreditsContext";
 import { creditsAPI } from "@/services/api";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const loadRazorpay = (): Promise<boolean> =>
   new Promise((resolve) => {
@@ -60,6 +61,7 @@ export default function CreditsPage() {
   const [filter, setFilter] = useState("");
   const [topups, setTopups] = useState<any[]>([]);
   const [paying, setPaying] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const canView = user?.role === "tenant_owner" || user?.role === "hospital_admin";
   const canBuy = user?.role === "tenant_owner";
 
@@ -72,6 +74,7 @@ export default function CreditsPage() {
     } catch {
       // table just stays as it was
     }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -268,7 +271,7 @@ export default function CreditsPage() {
                     {rows.length === 0 && (
                       <tr>
                         <td colSpan={4} className="px-3 py-8 text-center font-medium text-gray-500">
-                          Nothing here yet
+                          {loading ? <ContentSkeleton rows={3} /> : "Nothing here yet"}
                         </td>
                       </tr>
                     )}

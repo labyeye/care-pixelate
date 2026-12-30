@@ -35,7 +35,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ApiError, reportsAPI, type ReportFilter } from "@/services/api";
 import { printReport } from "@/lib/reportPrint";
 import { cn } from "@/lib/utils";
-import logoLong from "@/assets/logos/logo-long.png";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 type Category =
   "clinical" | "financial" | "diagnostics" | "inventory" | "vendors";
@@ -171,9 +171,7 @@ function EmptyState({ msg }: { msg: string }) {
 
 function LoadingState() {
   return (
-    <div className="flex justify-center py-16">
-      <img src={logoLong} alt="Loading" className="h-12 w-auto animate-pulse" />
-    </div>
+    <ContentSkeleton variant="dashboard" rows={3} />
   );
 }
 

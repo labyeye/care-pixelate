@@ -25,6 +25,7 @@ import { meAPI } from '../services/api';
 import Header from '../components/Header';
 import Card from '../components/Card';
 import Button from '../components/Button';
+import Skeleton from '../components/Skeleton';
 
 // `type` is the backend Vital.type enum.
 const KINDS = [
@@ -78,6 +79,7 @@ export default function VitalsScreen({ navigation }: any) {
   const [selected, setSelected] = useState<Kind | null>(null);
   const [newValue, setNewValue] = useState('');
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
@@ -85,6 +87,8 @@ export default function VitalsScreen({ navigation }: any) {
       setReadings(r.data || []); // newest first
     } catch (e: any) {
       Alert.alert('Vitals', e.message || 'Could not load readings');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -137,7 +141,8 @@ export default function VitalsScreen({ navigation }: any) {
           { paddingBottom: insets.bottom + 24 },
         ]}
       >
-        {KINDS.map(k => {
+        {loading && <Skeleton flat />}
+        {(loading ? [] : KINDS).map(k => {
           const Icon = k.icon;
           const of = readings.filter(r => r.type === k.type);
           const [latest, prev] = of;

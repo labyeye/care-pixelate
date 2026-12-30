@@ -5,7 +5,6 @@ import {
   FlatList,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pill, ChevronRight } from 'lucide-react-native';
@@ -13,6 +12,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { meAPI } from '../services/api';
 import Header from '../components/Header';
 import Card from '../components/Card';
+import Skeleton from '../components/Skeleton';
 
 // One card per signed consultation; the detail screen lists every medicine in it.
 export default function PrescriptionsScreen({ navigation }: any) {
@@ -36,14 +36,9 @@ export default function PrescriptionsScreen({ navigation }: any) {
 
   if (loading) {
     return (
-      <View
-        style={[
-          styles.wrap,
-          styles.center,
-          { backgroundColor: colors.background },
-        ]}
-      >
-        <ActivityIndicator color={colors.primary} />
+      <View style={[styles.wrap, { backgroundColor: colors.background }]}>
+        <Header title="Prescriptions" onBack={() => navigation.goBack()} />
+        <Skeleton />
       </View>
     );
   }
@@ -122,7 +117,6 @@ export default function PrescriptionsScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
-  center: { alignItems: 'center', justifyContent: 'center' },
   empty: { padding: 20, fontSize: 13, fontWeight: '600' },
   list: { padding: 16, gap: 12 },
   card: {

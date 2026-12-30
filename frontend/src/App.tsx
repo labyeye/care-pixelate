@@ -41,6 +41,7 @@ import ResetPasswordPage from "@/pages/ResetPasswordPage";
 const OnboardingPage = lazy(() => import("@/pages/OnboardingPage"));
 const PatientsPage = lazy(() => import("@/pages/PatientsPage"));
 import RegisterTenantPage from "@/pages/RegisterTenantPage";
+import { AppShellSkeleton } from "@/components/ui/content-skeleton";
 const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
 const PatientRegisterPage = lazy(() => import("@/pages/PatientRegisterPage"));
 const MyAppointmentsPage = lazy(() => import("@/pages/portal/MyAppointmentsPage"));
@@ -130,6 +131,11 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function RouteFallback() {
+  const { isAuthenticated } = useAuth();
+  return isAuthenticated ? <AppShellSkeleton /> : <LoadingScreen />;
+}
+
 function OnboardingRoute() {
   const { isAuthenticated, isLoading } = useAuth();
 
@@ -142,7 +148,7 @@ function OnboardingRoute() {
 function AppRoutes() {
   useUsageTracker();
   return (
-    <Suspense fallback={<LoadingScreen />}>
+    <Suspense fallback={<RouteFallback />}>
       <Routes>
       <Route
         path="/login"

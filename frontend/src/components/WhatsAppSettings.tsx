@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import { ApiError, creditsAPI, whatsappAPI } from "@/services/api";
 import { fmtCredits, useCredits } from "@/contexts/CreditsContext";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const when = (v: string) =>
   new Date(v).toLocaleString("en-IN", {
@@ -41,7 +41,7 @@ export function WhatsAppSettings() {
   });
 
   const c = cfg.data;
-  if (!c) return <Loader2 className="h-5 w-5 animate-spin" />;
+  if (!c) return <ContentSkeleton rows={3} />;
   const off = c.templates.filter((t) => !t.enabled).map((t) => t.key);
   const toggle = (key: string, on: boolean) =>
     save.mutate({

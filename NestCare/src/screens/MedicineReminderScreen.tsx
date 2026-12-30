@@ -18,6 +18,7 @@ import Header from '../components/Header';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import { nbShadow } from '../theme';
+import Skeleton from '../components/Skeleton';
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -30,6 +31,7 @@ export default function MedicineReminderScreen({ navigation }: any) {
   const [medicine, setMedicine] = useState('');
   const [time, setTime] = useState('');
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
@@ -37,6 +39,8 @@ export default function MedicineReminderScreen({ navigation }: any) {
       setReminders(r.data || []);
     } catch (e: any) {
       Alert.alert('Reminders', e.message || 'Could not load reminders');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -113,9 +117,13 @@ export default function MedicineReminderScreen({ navigation }: any) {
           { paddingBottom: insets.bottom + 90 },
         ]}
         ListEmptyComponent={
-          <Text style={{ color: colors.mutedText, fontWeight: '600' }}>
-            No reminders yet. Tap + to add one.
-          </Text>
+          loading ? (
+            <Skeleton flat />
+          ) : (
+            <Text style={{ color: colors.mutedText, fontWeight: '600' }}>
+              No reminders yet. Tap + to add one.
+            </Text>
+          )
         }
         renderItem={({ item }) => (
           <Card style={styles.card}>

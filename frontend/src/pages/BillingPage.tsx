@@ -24,7 +24,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ApiError, billingAPI } from "@/services/api";
 import { buildSubscriptionInvoiceHTML } from "@/lib/buildSubscriptionInvoiceHTML";
 import { cn } from "@/lib/utils";
-import logoLong from "@/assets/logos/logo-long.png";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 declare global {
   interface Window {
@@ -223,13 +223,7 @@ export default function BillingPage() {
   if (mine.isLoading || plans.isLoading) {
     return (
       <AppLayout title="Billing">
-        <div className="flex h-[60vh] items-center justify-center">
-          <img
-            src={logoLong}
-            alt="NestDoc"
-            className="h-16 w-auto animate-pulse"
-          />
-        </div>
+        <ContentSkeleton variant="dashboard" rows={3} />
       </AppLayout>
     );
   }

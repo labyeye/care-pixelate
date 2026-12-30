@@ -5,7 +5,6 @@ import {
   FlatList,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +15,7 @@ import Card from '../components/Card';
 import Badge from '../components/Badge';
 import EmptyState from '../components/EmptyState';
 import { nbShadow } from '../theme';
+import Skeleton from '../components/Skeleton';
 
 const statusTone: Record<string, any> = {
   scheduled: 'primary',
@@ -71,9 +71,7 @@ export default function AppointmentsScreen({ navigation }: any) {
       </View>
 
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={appointments}
@@ -156,7 +154,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: 16, gap: 12 },
   card: { marginBottom: 4 },
   cardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
