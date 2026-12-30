@@ -268,6 +268,7 @@ const sign = asyncHandler(async (req, res) => {
     tenantId: req.tenantId,
     patientId: c.patientId,
     doctorId: c.doctorId,
+    actorId: req.user._id,
     key: "prescription_ready",
     ref: { kind: "consultation", id: c._id },
   });

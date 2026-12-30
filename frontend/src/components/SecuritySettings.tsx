@@ -10,6 +10,12 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  DevicesCard,
+  MfaPolicyCard,
+  PasskeysCard,
+  PasswordCard,
+} from "@/components/SecurityCards";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError, authAPI } from "@/services/api";
 
@@ -43,7 +49,9 @@ export function SecuritySettings() {
   };
 
   return (
-    <div className="mt-6 grid max-w-2xl gap-6">
+    <div className="mt-6 grid max-w-5xl items-start gap-6 lg:grid-cols-2">
+      <PasskeysCard />
+      <DevicesCard />
       <Card>
         <CardHeader>
           <CardTitle>Authenticator app (2FA)</CardTitle>
@@ -194,6 +202,9 @@ export function SecuritySettings() {
           </div>
         </CardContent>
       </Card>
+
+      <PasswordCard />
+      <MfaPolicyCard />
     </div>
   );
 }

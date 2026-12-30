@@ -89,7 +89,7 @@ const call = async (fn, body) => {
     },
   };
   try {
-    await fn({ body, tenantId: "t1", params: {}, query: {} }, res, (e) => {
+    await fn({ user: { _id: "u1" }, body, tenantId: "t1", params: {}, query: {} }, res, (e) => {
       throw e;
     });
   } catch (e) {

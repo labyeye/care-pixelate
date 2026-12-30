@@ -1,4 +1,5 @@
 const asyncHandler = require("express-async-handler");
+const { trashOne } = require("../utils/trash");
 const Appointment = require("../models/Appointment");
 const Patient = require("../models/Patient");
 const Doctor = require("../models/Doctor");
@@ -220,7 +221,7 @@ const create = asyncHandler(async (req, res) => {
   if (req.ownDoctorId) body.doctorId = req.ownDoctorId; // a doctor can only book into their own calendar
   await prepare(req, res, body, null);
   const appointment = await book(req.tenantId, body);
-  notifyAppointment("appointment_confirmed", appointment._id);
+  notifyAppointment("appointment_confirmed", appointment._id, req.user._id);
   res.status(201).json({ success: true, data: appointment });
 });
 
@@ -271,7 +272,7 @@ const update = asyncHandler(async (req, res) => {
   existing.set(body);
   await existing.save();
   if (existing.status === "cancelled" && !wasCancelled)
-    notifyAppointment("appointment_cancelled", existing._id);
+    notifyAppointment("appointment_cancelled", existing._id, req.user._id);
   if (
     ["cancelled", "completed", "no_show"].includes(existing.status) ||
     existing.type === "walk_in"
@@ -334,11 +335,11 @@ const videoLink = asyncHandler(async (req, res) => {
 });
 
 const remove = asyncHandler(async (req, res) => {
-  const appointment = await Appointment.findOneAndDelete({
+  const appointment = await trashOne(Appointment, {
     _id: req.params.id,
     tenantId: req.tenantId,
     ...own(req),
-  });
+  }, req);
   if (!appointment) fail(res, 404, "Appointment not found");
   await slotLock.release(appointment._id);
   res.json({ success: true, data: {} });

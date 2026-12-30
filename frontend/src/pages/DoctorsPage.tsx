@@ -901,7 +901,7 @@ export default function DoctorsPage() {
                           disabled={removeMutation.isPending}
                           onClick={() =>
                             window.confirm(
-                              `Delete ${d.name}? This cannot be undone.`,
+                              `Delete ${d.name}? You can restore it from Trash.`,
                             ) && removeMutation.mutate(d._id)
                           }
                         >

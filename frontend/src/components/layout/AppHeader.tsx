@@ -1,4 +1,5 @@
 import { Menu } from "lucide-react";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { ProfileMenu } from "@/components/layout/ProfileMenu";
 
 interface AppHeaderProps {
@@ -22,7 +23,10 @@ export function AppHeader({ title, onMobileMenuClick }: AppHeaderProps) {
         </h1>
       </div>
 
-      <ProfileMenu />
+      <div className="flex items-center gap-3">
+        <NotificationBell />
+        <ProfileMenu />
+      </div>
     </header>
   );
 }

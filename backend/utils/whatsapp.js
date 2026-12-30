@@ -8,6 +8,7 @@ const Tenant = require("../models/Tenant");
 const MessageLog = require("../models/MessageLog");
 const { BY_KEY, params } = require("./whatsappTemplates");
 const credits = require("./credits");
+const { notify } = require("./inApp");
 
 // The Meta call lives behind `driver` so a check can swap it; production uses the defaults below.
 // Same platform number as the login OTP (WHATSAPP_PLATFORM_*), so no extra setup beyond approving the nc_* templates in Meta.
@@ -126,14 +127,33 @@ const docName = (d) =>
 const personName = (p) =>
   [p?.firstName, p?.lastName].filter(Boolean).join(" ") || "there";
 
+// The same events also land in the in-app inbox, whether or not WhatsApp is switched on. Only events that happen once
+// are listed: reminder jobs retry until a message goes out, which would repeat the row.
+// key -> [patient title, patient link, doctor title, doctor link]
+const INBOX = {
+  appointment_confirmed: ["Appointment confirmed", "/my/appointments", "New appointment", "/appointments"],
+  appointment_cancelled: ["Appointment cancelled", "/my/appointments", "Appointment cancelled", "/appointments"],
+  prescription_ready: ["Your prescription is ready", "/my/prescriptions"],
+  lab_report_ready: ["Your lab report is ready", "/my/lab-reports", "Lab report ready", "/lab-orders"],
+};
+function inbox(key, tenantId, patient, doctor, actorId, detail) {
+  const [pTitle, pLink, dTitle, dLink] = INBOX[key] || [];
+  if (!pTitle) return;
+  const body = [personName(patient), detail].filter(Boolean).join(" · ");
+  const not = (id) => (id && String(id) !== String(actorId || "") ? [id] : []);
+  notify(not(patient.userId), { tenantId, type: key, title: pTitle, body, link: pLink });
+  if (dTitle)
+    notify(not(doctor?.userId), { tenantId, type: key, title: dTitle, body, link: dLink });
+}
+
 // Message about an appointment (confirmed / reminder / cancelled / video link). Fire-and-forget safe.
-async function notifyAppointment(key, appointmentId) {
+async function notifyAppointment(key, appointmentId, actorId) {
   try {
     const Appointment = require("../models/Appointment");
     const a = await Appointment.findById(appointmentId)
       .select("+videoRoom")
-      .populate("patientId", "firstName lastName contact.phone")
-      .populate("doctorId", "firstName lastName");
+      .populate("patientId", "firstName lastName contact.phone userId")
+      .populate("doctorId", "firstName lastName userId");
     if (!a?.patientId)
       return {
         sent: false,
@@ -147,6 +167,7 @@ async function notifyAppointment(key, appointmentId) {
       ...when(a.scheduledAt),
       clinic: t?.branding?.appName || t?.name || "the clinic",
     };
+    inbox(key, a.tenantId, a.patientId, a.doctorId, actorId, `${vars.date} ${vars.time}`);
     if (key === "video_consult_link")
       vars.link = require("./video").linkFor(a.videoRoom);
     return await sendTemplate({
@@ -169,22 +190,21 @@ async function notifyPatient({
   doctorId,
   extra = {},
   ref,
+  actorId,
 }) {
   try {
     const Patient = require("../models/Patient");
     const p = await Patient.findOne({ _id: patientId, tenantId }).select(
-      "firstName lastName contact.phone",
+      "firstName lastName contact.phone userId",
     );
     if (!p)
       return { sent: false, status: "skipped", reason: "Patient not found" };
     const t = await Tenant.findById(tenantId).select("name branding.appName");
-    let doctor = "your doctor";
-    if (doctorId)
-      doctor = docName(
-        await require("../models/Doctor")
-          .findById(doctorId)
-          .select("firstName lastName"),
-      );
+    const d = doctorId
+      ? await require("../models/Doctor").findById(doctorId).select("firstName lastName userId")
+      : null;
+    const doctor = doctorId ? docName(d) : "your doctor";
+    inbox(key, tenantId, p, d, actorId, extra.order || "");
     const vars = {
       patient: personName(p),
       doctor,

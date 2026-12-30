@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   Eye,
   EyeOff,
+  Fingerprint,
   Pill,
   ShieldCheck,
   Smartphone,
@@ -14,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { passkeysSupported, serializeAssertion, toRequestOptions } from "@/lib/webauthn";
 import { ApiError, authAPI, type PhoneChoice } from "@/services/api";
 import logoShort from "@/assets/logos/logo-short.png";
 import logoLong from "@/assets/logos/logo-long.png";
@@ -87,6 +89,20 @@ export default function LoginPage() {
       }
     }, "Login failed. Please check your credentials.");
   };
+
+  const handlePasskey = () =>
+    run(async () => {
+      const o = await authAPI.passkeyLoginOptions();
+      const cred = (await navigator.credentials
+        .get({ publicKey: toRequestOptions(o) })
+        .catch((e) => {
+          if (e?.name === "NotAllowedError") return null; // cancelled, or no passkey on this device
+          throw e;
+        })) as PublicKeyCredential | null;
+      if (!cred) return;
+      await authAPI.passkeyLogin({ challengeToken: o.challengeToken, ...serializeAssertion(cred) });
+      await finish();
+    }, "Passkey sign-in failed. Try another way.");
 
   const handle2FA = (e: React.FormEvent) => {
     e.preventDefault();
@@ -483,6 +499,17 @@ export default function LoginPage() {
                   <Smartphone className="w-4 h-4 text-[#024BAB]" />
                   Phone OTP
                 </button>
+                {passkeysSupported() && (
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={handlePasskey}
+                    className="w-full flex items-center justify-center gap-2 border-2 border-black py-2.5 text-xs font-bold text-black hover:bg-gray-50 hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[3px_3px_0px_#0a0a0a] transition-all disabled:opacity-60"
+                  >
+                    <Fingerprint className="w-4 h-4 text-[#FA731C]" />
+                    Fingerprint or face (passkey)
+                  </button>
+                )}
               </div>
 
               <div className="mt-6 pt-6 border-t-2 border-black/10 text-center">

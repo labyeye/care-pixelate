@@ -649,7 +649,7 @@ export default function MedicinesPage() {
                               disabled={remove.isPending}
                               onClick={() =>
                                 window.confirm(
-                                  `Delete ${m.name}? This cannot be undone.`,
+                                  `Delete ${m.name}? You can restore it from Trash.`,
                                 ) && remove.mutate(m._id)
                               }
                             >

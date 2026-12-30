@@ -1,5 +1,7 @@
 const PaymentReturnPage = lazy(() => import("./pages/PaymentReturnPage"));
 import { useUsageTracker } from "@/hooks/useUsageTracker";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { TopLoader } from "@/components/ui/TopLoader";
 import TermsGate from "@/components/TermsGate";
 import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -31,6 +33,10 @@ const LocationsPage = lazy(() => import("@/pages/LocationsPage"));
 const ReportsPage = lazy(() => import("@/pages/ReportsPage"));
 const StaffPage = lazy(() => import("@/pages/StaffPage"));
 const VendorsPage = lazy(() => import("@/pages/VendorsPage"));
+const AnnouncementsPage = lazy(() => import("@/pages/AnnouncementsPage"));
+const SupportPage = lazy(() => import("@/pages/SupportPage"));
+const TrashPage = lazy(() => import("@/pages/TrashPage"));
+const SecurityPage = lazy(() => import("@/pages/SecurityPage"));
 const BillingPage = lazy(() => import("@/pages/BillingPage"));
 const AppointmentsPage = lazy(() => import("@/pages/AppointmentsPage"));
 const DashboardPage = lazy(() => import("@/pages/DashboardPage"));
@@ -417,6 +423,38 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/announcements"
+        element={
+          <ProtectedRoute>
+            <AnnouncementsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/support"
+        element={
+          <ProtectedRoute>
+            <SupportPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/trash"
+        element={
+          <ProtectedRoute>
+            <TrashPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/security"
+        element={
+          <ProtectedRoute>
+            <SecurityPage />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
@@ -426,8 +464,10 @@ function AppRoutes() {
 
 function App() {
   return (
+    <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
+        <TopLoader />
         <Toaster />
         <AuthProvider>
           <CreditsProvider>
@@ -439,6 +479,7 @@ function App() {
         </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 

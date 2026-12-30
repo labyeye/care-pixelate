@@ -59,6 +59,7 @@ const PAGES = {
   staff: { label: "Staff", group: "Admin", base: ADMINS },
   "password-reset": { label: "Password reset", group: "Admin", base: ADMINS },
   "audit-log": { label: "Audit log", group: "Admin", base: ADMINS },
+  trash: { label: "Trash", group: "Admin", base: ADMINS },
   billing: { label: "Billing & plan", group: "Admin", base: ADMINS },
   settings: { label: "Settings", group: "Admin", base: ADMINS },
 };

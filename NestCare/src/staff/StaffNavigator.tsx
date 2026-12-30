@@ -34,13 +34,17 @@ import {
   Grid,
   Home,
   KeyRound,
+  LifeBuoy,
+  Lock,
   LucideIcon,
   MapPin,
+  Megaphone,
   Pill,
   Receipt,
   Settings,
   ShieldCheck,
   Stethoscope,
+  Trash2,
   Truck,
   Users,
   Wallet,
@@ -64,6 +68,13 @@ import {
   PasswordResetScreen,
   StaffScreen,
 } from './screens/AdminScreens';
+import {
+  AnnouncementsScreen,
+  NotificationsScreen,
+  SecurityScreen,
+  SupportScreen,
+  TrashScreen,
+} from './screens/AccountScreens';
 import CreditsScreen from './screens/CreditsScreen';
 import {
   AnalyticsScreen,
@@ -194,12 +205,45 @@ const MENU: {
     group: 'Administration',
   },
   {
+    route: 'Trash',
+    label: 'Trash',
+    desc: 'Bring back deleted records',
+    icon: Trash2,
+    page: 'trash',
+    group: 'Administration',
+  },
+  {
     route: 'Settings',
     label: 'Settings',
     desc: 'Account & organisation',
     icon: Settings,
     page: 'settings',
     group: 'Administration',
+  },
+  // 'dashboard' is held by every clinic role
+  {
+    route: 'Announcements',
+    label: 'Announcements',
+    desc: 'News for the team',
+    icon: Megaphone,
+    page: 'dashboard',
+    group: 'Help & account',
+  },
+  {
+    route: 'Support',
+    label: 'Support',
+    desc: 'Ask the NestDoc team',
+    icon: LifeBuoy,
+    page: 'dashboard',
+    group: 'Help & account',
+  },
+  {
+    route: 'Security',
+    label: 'Security',
+    desc: 'Devices, 2FA & password',
+    icon: Lock,
+    page: 'dashboard',
+    group: 'Help & account',
   },
 ];
 
@@ -419,6 +463,11 @@ export default function StaffNavigator() {
       <Stack.Screen name="Locations" component={LocationsScreen} />
       <Stack.Screen name="AuditLog" component={AuditLogScreen} />
       <Stack.Screen name="Settings" component={SettingsScreen} />
+      <Stack.Screen name="Trash" component={TrashScreen} />
+      <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
+      <Stack.Screen name="Support" component={SupportScreen} />
+      <Stack.Screen name="Security" component={SecurityScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
     </Stack.Navigator>
   );
 }

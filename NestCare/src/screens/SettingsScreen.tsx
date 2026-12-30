@@ -9,7 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Moon, Bell, LogOut, User } from 'lucide-react-native';
+import { ChevronRight, Lock, Moon, Bell, LogOut, User } from 'lucide-react-native';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import Header from '../components/Header';
@@ -136,6 +136,25 @@ export default function SettingsScreen({ navigation }: any) {
               thumbColor={colors.white}
             />
           </View>
+        </Card>
+
+        <Text style={[styles.sectionLabel, { color: colors.mutedText }]}>
+          ACCOUNT
+        </Text>
+        <Card style={styles.card}>
+          <TouchableOpacity
+            style={styles.rowBetween}
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('Security')}
+          >
+            <View style={styles.rowLeft}>
+              <Lock size={18} color={colors.primary} />
+              <Text style={[styles.rowLabel, { color: colors.text }]}>
+                Security: devices, 2FA & password
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.mutedText} />
+          </TouchableOpacity>
         </Card>
 
         <TouchableOpacity

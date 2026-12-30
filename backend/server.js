@@ -19,6 +19,9 @@ if (process.env.NODE_ENV === "production" && (process.env.JWT_SECRET || "").leng
   process.exit(1);
 }
 
+if (process.env.NODE_ENV === "production" && !process.env.DOC_ENC_KEY)
+  console.warn("DOC_ENC_KEY is not set: patient files are encrypted with a key derived from JWT_SECRET. Set it, and never lose it.");
+
 connectDB();
 
 const app = express();
@@ -56,7 +59,8 @@ app.use(
 
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  // Per IP, and a whole clinic usually shares one: same allowance as NestHR. Logins have their own strict limiter below.
+  max: Number(process.env.API_RATE_MAX) || 5000,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -154,6 +158,10 @@ app.use(
   require("./routes/followUpRoutes"),
 );
 app.use("/api/photos", require("./routes/photoRoutes"));
+app.use("/api/trash", audit("trash"), require("./routes/trashRoutes"));
+app.use("/api/notifications", require("./routes/notificationRoutes"));
+app.use("/api/announcements", require("./routes/announcementRoutes"));
+app.use("/api/support", require("./routes/supportRoutes"));
 app.use("/api/summary", require("./routes/summaryRoutes"));
 app.use("/api/reports", audit("report"), require("./routes/reportRoutes"));
 app.use("/api", audit("compliance"), require("./routes/complianceRoutes"));

@@ -76,6 +76,7 @@ export interface Tenant {
     patientLimit?: number;
   };
   activeModules: string[];
+  security?: { requireMfa?: boolean };
   gstDetails?: { gstin: string; legalName: string; pan?: string };
   bank?: {
     accountHolder?: string;

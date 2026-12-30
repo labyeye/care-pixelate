@@ -41,6 +41,7 @@ import PaymentsScreen from '../screens/PaymentsScreen';
 
 import ProfileScreen from '../screens/ProfileScreen';
 import StaffNavigator, { TabBar } from '../staff/StaffNavigator';
+import { AnnouncementsScreen, SecurityScreen } from '../staff/screens/AccountScreens';
 import SettingsScreen from '../screens/SettingsScreen';
 
 initUsageTracker(TRACK_BASE);
@@ -77,6 +78,10 @@ function HomeStack() {
       <HomeStackNav.Screen
         name="Notifications"
         component={NotificationsScreen}
+      />
+      <HomeStackNav.Screen
+        name="Announcements"
+        component={AnnouncementsScreen}
       />
       <HomeStackNav.Screen name="Messages" component={MessagesScreen} />
       <HomeStackNav.Screen name="Chat" component={ChatScreen} />
@@ -150,6 +155,7 @@ function ProfileStack() {
     <ProfileStackNav.Navigator screenOptions={{ headerShown: false }}>
       <ProfileStackNav.Screen name="ProfileHome" component={ProfileScreen} />
       <ProfileStackNav.Screen name="Settings" component={SettingsScreen} />
+      <ProfileStackNav.Screen name="Security" component={SecurityScreen} />
     </ProfileStackNav.Navigator>
   );
 }

@@ -10,6 +10,12 @@ function describe(ua = "") {
   return [br, os && `on ${os}`].filter(Boolean).join(" ") || "Unknown device";
 }
 
+// What the session list shows for this request's browser / phone.
+const describeDevice = (req) => ({
+  deviceName: String(req.headers["x-device-name"] || "").trim().slice(0, 80) || describe(req.headers["user-agent"]),
+  platform: String(req.headers["x-device-platform"] || "web").slice(0, 20),
+});
+
 // Records the sign-in (lastLogin) and emails the user when it comes from a device we haven't seen before.
 // The very first device never alerts. Best effort: never blocks the login.
 async function noteSignIn(req, user) {
@@ -29,4 +35,4 @@ async function noteSignIn(req, user) {
   }
 }
 
-module.exports = { noteSignIn };
+module.exports = { noteSignIn, describeDevice };

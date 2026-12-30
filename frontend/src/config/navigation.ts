@@ -25,6 +25,9 @@ import {
   ClipboardPlus,
   Repeat,
   ListOrdered,
+  LifeBuoy,
+  Megaphone,
+  Trash2,
 } from "lucide-react";
 import type { UserRole } from "@/types";
 
@@ -55,7 +58,10 @@ const SUPER_ADMIN_NAV: NavGroup[] = [
 const TENANT_ADMIN_NAV: NavGroup[] = [
   {
     label: "Overview",
-    items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
+    items: [
+      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { label: "Announcements", href: "/announcements", icon: Megaphone },
+    ],
   },
   {
     label: "Clinical",
@@ -93,7 +99,9 @@ const TENANT_ADMIN_NAV: NavGroup[] = [
       { label: "Password Reset", href: "/password-reset", icon: KeyRound },
       { label: "Locations", href: "/locations", icon: MapPin },
       { label: "Audit Log", href: "/audit-log", icon: ShieldCheck },
+      { label: "Trash", href: "/trash", icon: Trash2 },
       { label: "Settings", href: "/settings", icon: Settings },
+      { label: "Support", href: "/support", icon: LifeBuoy },
     ],
   },
 ];
@@ -130,7 +138,10 @@ const DOCTOR_NAV: NavGroup[] = [
 const PATIENT_NAV: NavGroup[] = [
   {
     label: "Overview",
-    items: [{ label: "My Health", href: "/dashboard", icon: LayoutDashboard }],
+    items: [
+      { label: "My Health", href: "/dashboard", icon: LayoutDashboard },
+      { label: "Announcements", href: "/announcements", icon: Megaphone },
+    ],
   },
   {
     label: "Care",
@@ -152,6 +163,7 @@ const PATIENT_NAV: NavGroup[] = [
     label: "Account",
     items: [
       { label: "Profile & Family", href: "/my/profile", icon: UserRound },
+      { label: "Security", href: "/security", icon: ShieldCheck },
     ],
   },
 ];
@@ -183,6 +195,8 @@ const HREF_PAGE: Record<string, string> = {
   "/billing": "billing",
   "/credits": "billing",
   "/settings": "settings",
+  "/trash": "trash",
+  "/support": "dashboard", // every staff role; the key keeps patients out
 };
 
 /** Which permission page(s) a URL belongs to, so a route can be guarded the same way the menu is. */

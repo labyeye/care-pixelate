@@ -397,7 +397,7 @@ export default function PatientsScreen({ navigation }: any) {
                   onPress={() =>
                     confirm(
                       'Delete patient',
-                      `Delete ${p.name}? This cannot be undone.`,
+                      `Delete ${p.name}? You can restore it from Trash.`,
                       () => api.patients.remove(p._id).then(reload).catch(fail),
                       'Delete',
                     )

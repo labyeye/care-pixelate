@@ -11,6 +11,7 @@
     "migrate:pharmacy": "node scripts/migrate-pharmacy.js"
   },
   "dependencies": {
+    "@simplewebauthn/server": "^14.2.1",
     "bcryptjs": "^2.4.3",
     "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",

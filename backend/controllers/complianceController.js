@@ -1,4 +1,5 @@
 const asyncHandler = require("express-async-handler");
+const { trashOne } = require("../utils/trash");
 const Tenant = require("../models/Tenant");
 const Patient = require("../models/Patient");
 const {
@@ -101,7 +102,7 @@ const clinicDelete = asyncHandler(async (req, res) => {
       409,
       "This location has appointments or doctors. Deactivate it instead of deleting.",
     );
-  const c = await Clinic.findOneAndDelete({ _id: id, tenantId: req.tenantId });
+  const c = await trashOne(Clinic, { _id: id, tenantId: req.tenantId }, req);
   if (!c) fail(res, 404, "Location not found");
   res.json({ success: true, data: {} });
 });

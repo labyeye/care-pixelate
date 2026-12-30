@@ -1,6 +1,7 @@
 // Patient-facing API (/api/me/*). Every handler resolves the caller's own Patient profiles
 // (self + family) from User._id, so a patient can only ever touch data they own.
 const asyncHandler = require("express-async-handler");
+const { encryptBuffer, decryptBuffer } = require("../utils/docVault");
 const Patient = require("../models/Patient");
 const Doctor = require("../models/Doctor");
 const Medicine = require("../models/Medicine");
@@ -173,7 +174,7 @@ const book = asyncHandler(async (req, res) => {
   if (!body.scheduledAt) fail(res, 400, "Choose a slot");
   await prepare(req, res, body, null);
   const appt = await bookAppointment(req.tenantId, { ...body, source: "app" });
-  notifyAppointment("appointment_confirmed", appt._id);
+  notifyAppointment("appointment_confirmed", appt._id, req.user._id);
   res.status(201).json({ success: true, data: appt });
 });
 
@@ -198,7 +199,7 @@ const cancel = asyncHandler(async (req, res) => {
   );
   if (!appt) fail(res, 404, "No upcoming appointment to cancel");
   await require("../utils/slotLock").release(appt._id);
-  notifyAppointment("appointment_cancelled", appt._id);
+  notifyAppointment("appointment_cancelled", appt._id, req.user._id);
   res.json({ success: true, data: appt });
 });
 
@@ -466,7 +467,7 @@ const uploadRecord = asyncHandler(async (req, res) => {
     ...pick(req.body, ["title", "type", "recordDate"]),
     mimeType,
     size: buf.length,
-    data: buf,
+    data: encryptBuffer(buf),
     tenantId: req.user.tenantId,
     patientId: p._id,
     uploadedBy: req.user._id,
@@ -488,7 +489,7 @@ const downloadRecord = asyncHandler(async (req, res) => {
     "Content-Disposition": `inline; filename="${rec.title.replace(/[^\w.-]+/g, "_")}"`,
     "X-Content-Type-Options": "nosniff",
   });
-  res.send(rec.data);
+  res.send(decryptBuffer(rec.data));
 });
 
 const deleteRecord = asyncHandler(async (req, res) => {

@@ -1,4 +1,5 @@
 const asyncHandler = require("express-async-handler");
+const { trashOne } = require("../utils/trash");
 const Department = require("../models/Department");
 const Doctor = require("../models/Doctor");
 const Tenant = require("../models/Tenant");
@@ -98,10 +99,10 @@ const remove = asyncHandler(async (req, res) => {
       409,
       `${inUse} doctor(s) belong to this department — mark it inactive instead`,
     );
-  const d = await Department.findOneAndDelete({
+  const d = await trashOne(Department, {
     _id: req.params.id,
     tenantId: req.tenantId,
-  });
+  }, req);
   if (!d) fail(res, 404, "Department not found");
   res.json({ success: true, data: {} });
 });

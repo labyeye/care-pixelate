@@ -44,6 +44,7 @@ const Subscription = {
 stub("models/User.js", User);
 stub("models/Tenant.js", Tenant);
 stub("models/Subscription.js", Subscription);
+stub("models/Session.js", { create: async () => ({ _id: "s1" }), exists: async () => true, findOne: () => ({ select: async () => null }), updateOne: async () => {} });
 const { registerTenant } = require("../controllers/authController");
 
 const call = async (body) => {
@@ -60,7 +61,7 @@ const call = async (body) => {
     },
   };
   try {
-    await registerTenant({ body }, res, (e) => {
+    await registerTenant({ body, headers: {} }, res, (e) => {
       throw e;
     });
   } catch (e) {

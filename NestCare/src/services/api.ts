@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import storage from '../utils/storage';
 
 // Android emulator → host machine's localhost via the 10.0.2.2 loopback alias.
@@ -30,13 +31,45 @@ export async function removeToken(): Promise<void> {
   await storage.removeItem('user');
 }
 
+// Shown in the signed-in devices list, and tells the server this is a phone (longer, revocable session).
+const DEVICE: Record<string, string> = {
+  'X-Device-Platform': Platform.OS,
+  'X-Device-Name':
+    String((Platform.constants as any)?.Model || '').replace(
+      /[^\x20-\x7E]/g,
+      '',
+    ) || (Platform.OS === 'ios' ? 'iPhone / iPad' : 'Android phone'),
+};
+
+// Access tokens live 15 minutes. One shared refresh, so ten parallel 401s ask for one new token, not ten.
+let refreshing: Promise<boolean> | null = null;
+const refreshToken = (old: string) =>
+  (refreshing ??= (async () => {
+    try {
+      const r = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${old}`, ...DEVICE },
+      });
+      const token = r.ok ? (await r.json())?.data?.token : null;
+      if (!token) return false;
+      await setToken(token);
+      return true;
+    } catch {
+      return false; // offline: keep the token, the next call tries again
+    } finally {
+      refreshing = null;
+    }
+  })());
+
 export async function request<T>(
   endpoint: string,
   options: RequestInit = {},
+  retried = false,
 ): Promise<T> {
   const token = await getToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    ...DEVICE,
     ...(options.headers as Record<string, string>),
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -45,6 +78,13 @@ export async function request<T>(
     ...options,
     headers,
   });
+
+  // A wrong password / code also answers 401, but those calls carry no token.
+  if (response.status === 401 && token && !retried) {
+    // Another call may have refreshed it while this one was in flight.
+    if ((await getToken()) !== token || (await refreshToken(token)))
+      return request<T>(endpoint, options, true);
+  }
 
   let data: any = {};
   try {
@@ -71,6 +111,26 @@ export const authAPI = {
     }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
+    }),
+  verify2FA: (pendingToken: string, token: string) =>
+    request<OneRes>('/auth/2fa/verify', {
+      method: 'POST',
+      body: JSON.stringify({ pendingToken, token }),
+    }),
+  loginSendOtp: (phone: string) =>
+    request<OneRes>('/auth/login/otp/send', {
+      method: 'POST',
+      body: JSON.stringify({ phone }),
+    }),
+  loginVerifyOtp: (phone: string, otp: string) =>
+    request<OneRes>('/auth/login/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({ phone, otp }),
+    }),
+  loginSelect: (selectionToken: string, userId: string) =>
+    request<OneRes>('/auth/login/select', {
+      method: 'POST',
+      body: JSON.stringify({ selectionToken, userId }),
     }),
   registerTenant: (payload: {
     orgName: string;

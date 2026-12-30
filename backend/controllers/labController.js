@@ -1,4 +1,5 @@
 const asyncHandler = require("express-async-handler");
+const { trashOne } = require("../utils/trash");
 const LabOrder = require("../models/LabOrder");
 const Patient = require("../models/Patient");
 const Doctor = require("../models/Doctor");
@@ -261,6 +262,8 @@ const update = asyncHandler(async (req, res) => {
     notifyPatient({
       tenantId: req.tenantId,
       patientId: o.patientId,
+      doctorId: o.doctorId,
+      actorId: req.user._id,
       key: "lab_report_ready",
       extra: { order: o.number },
       ref: { kind: "lab", id: o._id },
@@ -318,11 +321,11 @@ const updateDetails = asyncHandler(async (req, res) => {
 
 // DELETE /:id — admins only (route-level). Removes the order and its timeline.
 const remove = asyncHandler(async (req, res) => {
-  const o = await LabOrder.findOneAndDelete({
+  const o = await trashOne(LabOrder, {
     _id: req.params.id,
     tenantId: req.tenantId,
     ...own(req),
-  });
+  }, req);
   if (!o) fail(res, 404, "Lab order not found");
   res.json({ success: true, data: {} });
 });

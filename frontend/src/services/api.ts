@@ -130,11 +130,20 @@ async function requestBody<T>(
     window.location.href = "/billing";
   }
 
-  let body: (ApiResponse<T> & { warnings?: string[] }) | undefined;
+  let body: (ApiResponse<T> & { warnings?: string[]; code?: string }) | undefined;
   try {
     body = await res.json();
   } catch {
     body = undefined;
+  }
+
+  // The organisation requires two-factor and this account hasn't set it up: nothing else works until it does.
+  if (
+    body?.code === "MFA_REQUIRED" &&
+    typeof window !== "undefined" &&
+    window.location.pathname !== "/security"
+  ) {
+    window.location.href = "/security";
   }
 
   if (!res.ok || !body?.success) {
@@ -377,9 +386,171 @@ export const authAPI = {
     request<{ refreshed: boolean }>("/auth/refresh", { method: "POST" }),
   logout: () =>
     request<Record<string, never>>("/auth/logout", { method: "POST" }),
+  logoutAll: () =>
+    request<Record<string, never>>("/auth/logout-all", { method: "POST" }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ user: User }>("/auth/change-password", {
+      method: "PUT",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
+  sessions: () => request<DeviceSession[]>("/auth/sessions"),
+  removeSession: (id: string) =>
+    request<Record<string, never>>(`/auth/sessions/${id}`, {
+      method: "DELETE",
+    }),
+  passkeys: () => request<Passkey[]>("/auth/passkeys"),
+  passkeyRegisterOptions: (currentPassword: string) =>
+    request<any>("/auth/passkeys/options", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword }),
+    }),
+  passkeyRegister: (payload: Record<string, unknown>) =>
+    request<Record<string, never>>("/auth/passkeys", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  passkeyDelete: (id: string) =>
+    request<Record<string, never>>(`/auth/passkeys/${id}`, {
+      method: "DELETE",
+    }),
+  passkeyLoginOptions: () =>
+    request<any>("/auth/passkey/options", { method: "POST" }),
+  passkeyLogin: (payload: Record<string, unknown>) =>
+    request<{ user: User }>("/auth/passkey/verify", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+};
+
+export interface DeviceSession {
+  _id: string;
+  deviceName: string;
+  platform: string;
+  ip: string;
+  lastActiveAt: string;
+  current: boolean;
+}
+export interface Passkey {
+  _id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface InboxItem {
+  _id: string;
+  type: string;
+  title: string;
+  body: string;
+  link: string;
+  read: boolean;
+  createdAt: string;
+}
+export const notificationsAPI = {
+  list: () =>
+    request<{ items: InboxItem[]; unread: number }>("/notifications"),
+  /** No id = mark everything read. */
+  read: (id?: string) =>
+    request<Record<string, never>>("/notifications/read", {
+      method: "POST",
+      body: JSON.stringify({ id }),
+    }),
+};
+
+export interface Announcement {
+  _id: string;
+  title: string;
+  content: string;
+  category: string;
+  audience: "staff" | "patients" | "everyone" | "roles";
+  roles: string[];
+  pinned: boolean;
+  expiryDate: string | null;
+  acknowledgementRequired: boolean;
+  postedBy?: { name: string };
+  createdAt: string;
+  read: boolean;
+  acknowledged: boolean;
+  /** Admins only. */
+  readCount?: number;
+  ackCount?: number;
+}
+export const announcementsAPI = {
+  list: () => request<Announcement[]>("/announcements"),
+  create: (payload: Record<string, unknown>) =>
+    request<Announcement>("/announcements", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  read: (id: string, acknowledge = false) =>
+    request<Record<string, never>>(`/announcements/${id}/read`, {
+      method: "POST",
+      body: JSON.stringify({ acknowledge }),
+    }),
+  remove: (id: string) =>
+    request<Record<string, never>>(`/announcements/${id}`, {
+      method: "DELETE",
+    }),
+};
+
+export interface SupportTicket {
+  _id: string;
+  ticketNumber: string;
+  subject: string;
+  description: string;
+  issueType: string;
+  priority: string;
+  status: "open" | "in_progress" | "resolved" | "closed";
+  createdAt: string;
+  replies: {
+    _id: string;
+    authorName: string;
+    source: "user" | "platform";
+    message: string;
+    createdAt: string;
+  }[];
+}
+export const supportAPI = {
+  list: () => request<SupportTicket[]>("/support"),
+  create: (payload: Record<string, unknown>) =>
+    request<SupportTicket>("/support", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  reply: (id: string, message: string) =>
+    request<SupportTicket>(`/support/${id}/reply`, {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    }),
+  close: (id: string) =>
+    request<SupportTicket>(`/support/${id}/close`, { method: "POST" }),
+};
+
+export interface TrashItem {
+  _id: string;
+  modelName: string;
+  label: string;
+  deletedByName: string;
+  createdAt: string;
+}
+export const trashAPI = {
+  list: (kind?: string) =>
+    request<TrashItem[]>(`/trash${buildQuery({ kind, limit: "500" })}`),
+  restore: (id: string) =>
+    request<{ modelName: string; id: string }>(`/trash/${id}/restore`, {
+      method: "POST",
+    }),
+  purge: (id: string) =>
+    request<Record<string, never>>(`/trash/${id}`, { method: "DELETE" }),
 };
 
 export const tenantAPI = {
+  /** Owner only: doctors and admins must use an authenticator app. */
+  setRequireMfa: (requireMfa: boolean) =>
+    request<{ requireMfa: boolean }>("/tenants/security", {
+      method: "PUT",
+      body: JSON.stringify({ requireMfa }),
+    }),
   getCurrent: (tenantId?: string) =>
     request<Tenant>(`/tenants/me${buildQuery({ tenantId })}`),
   updateTenant: (payload: Partial<Tenant>, tenantId?: string) =>

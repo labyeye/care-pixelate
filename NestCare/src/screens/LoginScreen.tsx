@@ -34,7 +34,8 @@ export default function LoginScreen({ navigation }: any) {
     setError('');
     setLoading(true);
     try {
-      await login(email.trim().toLowerCase(), password);
+      const pendingToken = await login(email.trim().toLowerCase(), password);
+      if (pendingToken) navigation.navigate('OTP', { pendingToken });
     } catch (err: any) {
       setError(err.message || 'Login failed. Please check your credentials.');
     } finally {

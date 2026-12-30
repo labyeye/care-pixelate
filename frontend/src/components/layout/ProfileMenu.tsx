@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronDown, Coins, Crown, LogOut, Plus, Wallet } from "lucide-react";
+import { ChevronDown, Coins, Crown, LogOut, Plus, ShieldCheck, Wallet } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { fmtCredits, useCredits } from "@/contexts/CreditsContext";
@@ -146,6 +146,12 @@ export function ProfileMenu() {
               <Coins className="h-3.5 w-3.5" /> Credits &amp; usage
             </button>
           )}
+          <button
+            onClick={() => go("/security")}
+            className="flex w-full items-center gap-2 border-t border-black/10 px-4 py-2.5 text-left text-xs font-medium hover:bg-[#024BAB]/5"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" /> Security
+          </button>
           <button
             onClick={handleLogout}
             className="flex w-full items-center gap-2 border-t-2 border-black px-4 py-2.5 text-left text-xs font-medium text-red-600 hover:bg-red-50"

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../api';
+import { BellBtn } from './AccountScreens';
 import { AreaChart, BarChart, Donut, HBars } from '../charts';
 import { useLoad } from '../hooks';
 import {
@@ -203,6 +204,7 @@ function ClinicDashboard({ navigation }: any) {
   return (
     <Screen
       title="Dashboard"
+      right={<BellBtn navigation={navigation} />}
       subtitle={tenant?.name}
       loading={sm.loading && !d}
     >
@@ -524,7 +526,11 @@ function DoctorDashboard({ navigation }: any) {
   );
 
   return (
-    <Screen title="Today's Patients" loading={docs.loading}>
+    <Screen
+      title="Today's Patients"
+      loading={docs.loading}
+      right={<BellBtn navigation={navigation} />}
+    >
       <ScrollBody
         refreshing={ap.refreshing}
         onRefresh={() => {

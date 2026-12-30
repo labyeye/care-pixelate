@@ -836,7 +836,7 @@ export default function AppointmentsPage() {
                             disabled={removeMutation.isPending}
                             onClick={() =>
                               window.confirm(
-                                "Delete this appointment permanently?",
+                                "Delete this appointment? You can restore it from Trash.",
                               ) && removeMutation.mutate(a._id)
                             }
                           />

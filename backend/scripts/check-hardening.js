@@ -37,6 +37,7 @@ const User = {
 stub("models/User.js", User);
 stub("models/Tenant.js", { findById: () => ({ select: async () => ({ status: "active", planExpiresAt: null, rolePermissions: {} }) }), schema: { path: () => ({ enumValues: [] }) } });
 for (const m of ["Patient", "Doctor", "Subscription"]) stub(`models/${m}.js`, {});
+stub("models/Session.js", { create: async () => ({ _id: "s1" }), exists: async () => true, findOne: () => ({ select: async () => null }), updateOne: async () => {} });
 stub("utils/limits.js", { assertWithinLimit: async () => {} });
 stub("utils/notify.js", { sendWhatsAppOtp: async () => {}, sendPasswordResetEmail: async () => {} });
 stub("utils/totp.js", { verifyToken: () => false, generateSecret: () => "S", qrFor: async () => ({}) });
@@ -44,7 +45,7 @@ stub("utils/totp.js", { verifyToken: () => false, generateSecret: () => "S", qrF
 const c = require("../controllers/authController");
 const { protect } = require("../middleware/auth");
 const mkRes = () => ({ code: 200, cookies: {}, body: null, status(s) { this.code = s; return this; }, json(b) { this.body = b; return this; }, cookie(k, v) { this.cookies[k] = v; }, clearCookie() {} });
-const run = async (fn, req) => { const res = mkRes(); let err = null; await fn(req, res, (e) => { err = e; }); return { res, err }; };
+const run = async (fn, req) => { const res = mkRes(); let err = null; await fn({ headers: {}, ...req }, res, (e) => { err = e; }); return { res, err }; };
 const sign = (claims, secret = process.env.JWT_SECRET) => jwt.sign(claims, secret, { expiresIn: "15m" });
 const otpHash = (otp) => crypto.createHmac("sha256", process.env.JWT_SECRET).update(`otp:${otp}`).digest("hex");
 

@@ -553,7 +553,7 @@ export default function VendorsPage() {
                               disabled={remove.isPending}
                               onClick={() =>
                                 window.confirm(
-                                  `Delete ${v.businessName}? This cannot be undone.`,
+                                  `Delete ${v.businessName}? You can restore it from Trash.`,
                                 ) && remove.mutate(v._id)
                               }
                             >

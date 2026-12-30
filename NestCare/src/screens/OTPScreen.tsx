@@ -1,141 +1,217 @@
-import React, { useRef, useState } from 'react';
-import { View, Text, TextInput, StyleSheet, Alert } from 'react-native';
-import { Info } from 'lucide-react-native';
+// Two jobs: the authenticator code after a password sign-in (route param `pendingToken`), and signing in with a
+// WhatsApp code sent to the phone number, which also lifts the lock after too many wrong passwords.
+import React, { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
+import { useAuth } from '../contexts/AuthContext';
+import { authAPI } from '../services/api';
 import Header from '../components/Header';
 import Button from '../components/Button';
 
-const LENGTH = 6;
-
-// UI-only placeholder: no phone-auth/OTP endpoint exists on the backend yet.
-// This screen mocks verification locally to demonstrate the intended flow
-// for a future phone-auth milestone.
-export default function OTPScreen({ navigation }: any) {
+export default function OTPScreen({ navigation, route }: any) {
   const { colors } = useTheme();
-  const [digits, setDigits] = useState<string[]>(Array(LENGTH).fill(''));
-  const inputs = useRef<Array<TextInput | null>>([]);
+  const { finishLogin } = useAuth();
+  const pendingToken: string | undefined = route.params?.pendingToken;
+  const [phone, setPhone] = useState('');
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [pick, setPick] = useState<{ token: string; people: any[] } | null>(
+    null,
+  );
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleChange = (value: string, index: number) => {
-    const next = [...digits];
-    next[index] = value.slice(-1);
-    setDigits(next);
-    if (value && index < LENGTH - 1) {
-      inputs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleVerify = () => {
-    const code = digits.join('');
-    if (code.length !== LENGTH) {
-      Alert.alert('Incomplete code', 'Please enter all 6 digits.');
-      return;
-    }
+  const run = async (fn: () => Promise<void>) => {
+    setError('');
     setLoading(true);
-    setTimeout(() => {
+    try {
+      await fn();
+    } catch (e: any) {
+      setError(e?.message || 'Something went wrong. Please try again.');
+    } finally {
       setLoading(false);
-      Alert.alert(
-        'Mock verification',
-        'This is a UI-only placeholder — there is no real OTP backend yet. Please sign in with email and password instead.',
-        [{ text: 'OK', onPress: () => navigation.replace('Login') }],
-      );
-    }, 900);
+    }
   };
+
+  const asksCode = !!pendingToken || sent;
+  const submit = () =>
+    run(async () => {
+      if (pendingToken) {
+        await finishLogin((await authAPI.verify2FA(pendingToken, code)).data);
+      } else if (!sent) {
+        await authAPI.loginSendOtp(phone);
+        setSent(true);
+      } else {
+        const r = (await authAPI.loginVerifyOtp(phone, code)).data;
+        if (r.requiresSelection)
+          setPick({ token: r.selectionToken, people: r.choices });
+        else await finishLogin(r);
+      }
+    });
+
+  const inputStyle = [
+    styles.input,
+    {
+      borderColor: colors.border,
+      color: colors.text,
+      backgroundColor: colors.surface,
+    },
+  ];
 
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.background }]}>
-      <Header title="Verify OTP" onBack={() => navigation.goBack()} />
-      <View style={styles.content}>
-        <View
-          style={[
-            styles.noteBox,
-            { borderColor: colors.warning, backgroundColor: colors.muted },
-          ]}
-        >
-          <Info size={16} color={colors.warning} />
-          <Text style={[styles.noteText, { color: colors.text }]}>
-            UI-only placeholder. No phone-auth/OTP endpoint exists on the
-            backend yet.
-          </Text>
-        </View>
-
+    <KeyboardAvoidingView
+      style={[styles.wrap, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <Header
+        title={pendingToken ? 'Two-factor sign-in' : 'Sign in with OTP'}
+        onBack={() => navigation.goBack()}
+      />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text style={[styles.heading, { color: colors.text }]}>
-          Enter the 6-digit code
+          {pick
+            ? 'Who is signing in?'
+            : asksCode
+              ? 'Enter the 6-digit code'
+              : 'Your phone number'}
         </Text>
-        <Text style={[styles.subheading, { color: colors.mutedText }]}>
-          Sent to your registered mobile number
+        <Text style={[styles.sub, { color: colors.mutedText }]}>
+          {pick
+            ? 'More than one account uses this number.'
+            : pendingToken
+              ? 'Open your authenticator app to see it.'
+              : sent
+                ? 'If this number is registered, the code is on its WhatsApp.'
+                : "We'll send a code to your WhatsApp."}
         </Text>
+        {!!error && (
+          <Text style={[styles.error, { color: colors.destructive }]}>
+            {error}
+          </Text>
+        )}
 
-        <View style={styles.otpRow}>
-          {digits.map((d, i) => (
-            <TextInput
-              key={i}
-              ref={ref => {
-                inputs.current[i] = ref;
-              }}
-              value={d}
-              onChangeText={v => handleChange(v, i)}
-              keyboardType="number-pad"
-              maxLength={1}
+        {pick ? (
+          pick.people.map(p => (
+            <TouchableOpacity
+              key={p.userId}
+              disabled={loading}
+              accessibilityRole="button"
+              onPress={() =>
+                run(async () =>
+                  finishLogin(
+                    (await authAPI.loginSelect(pick.token, p.userId)).data,
+                  ),
+                )
+              }
               style={[
-                styles.otpBox,
-                { borderColor: colors.border, color: colors.text },
+                styles.person,
+                { borderColor: colors.border, backgroundColor: colors.surface },
               ]}
+            >
+              <Text style={[styles.personName, { color: colors.text }]}>
+                {p.name}
+              </Text>
+              <Text style={{ color: colors.mutedText }}>
+                {[
+                  p.clinic,
+                  p.role === 'patient'
+                    ? p.patientId
+                    : String(p.role).replace(/_/g, ' '),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            </TouchableOpacity>
+          ))
+        ) : (
+          <>
+            {asksCode ? (
+              <TextInput
+                key="code"
+                value={code}
+                onChangeText={v => setCode(v.replace(/\D/g, '').slice(0, 6))}
+                keyboardType="number-pad"
+                autoFocus
+                textContentType="oneTimeCode"
+                autoComplete="one-time-code"
+                placeholder="000000"
+                placeholderTextColor={colors.mutedText}
+                accessibilityLabel="6-digit code"
+                style={[...inputStyle, styles.code]}
+              />
+            ) : (
+              <TextInput
+                key="phone"
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                autoFocus
+                placeholder="98765 43210"
+                placeholderTextColor={colors.mutedText}
+                accessibilityLabel="Phone number"
+                style={inputStyle}
+              />
+            )}
+            <Button
+              title={asksCode ? 'Verify' : 'Send code'}
+              onPress={submit}
+              loading={loading}
+              disabled={
+                asksCode
+                  ? code.length < 6
+                  : phone.replace(/\D/g, '').length < 10
+              }
             />
-          ))}
-        </View>
-
-        <Button
-          title="Verify"
-          onPress={handleVerify}
-          loading={loading}
-          style={styles.verifyBtn}
-        />
-
-        <Text
-          style={[styles.resend, { color: colors.primary }]}
-          onPress={() => Alert.alert('Mock', 'Code resent (mock).')}
-        >
-          Resend code
-        </Text>
-      </View>
-    </View>
+            {sent && (
+              <TouchableOpacity
+                onPress={() => {
+                  setSent(false);
+                  setCode('');
+                  setError('');
+                }}
+                style={styles.link}
+              >
+                <Text style={{ color: colors.primary, fontWeight: '800' }}>
+                  Change number or resend
+                </Text>
+              </TouchableOpacity>
+            )}
+          </>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
-  content: { padding: 20 },
-  noteBox: {
-    flexDirection: 'row',
-    gap: 10,
+  content: { padding: 24 },
+  heading: { fontSize: 22, fontWeight: '900' },
+  sub: { fontSize: 14, marginTop: 4, marginBottom: 20 },
+  error: { fontSize: 13, fontWeight: '700', marginBottom: 12 },
+  input: {
     borderWidth: 2,
     borderRadius: 8,
-    padding: 12,
-    marginBottom: 22,
+    paddingHorizontal: 12,
+    height: 50,
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 16,
   },
-  noteText: { fontSize: 12, fontWeight: '600', flex: 1, lineHeight: 17 },
-  heading: { fontSize: 20, fontWeight: '900' },
-  subheading: {
-    fontSize: 13,
-    fontWeight: '500',
-    marginTop: 4,
-    marginBottom: 24,
-  },
-  otpRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 28,
-  },
-  otpBox: {
-    width: 46,
-    height: 54,
-    borderWidth: 2,
-    borderRadius: 8,
-    textAlign: 'center',
-    fontSize: 20,
-    fontWeight: '900',
-  },
-  verifyBtn: { marginBottom: 18 },
-  resend: { textAlign: 'center', fontSize: 13, fontWeight: '800' },
+  code: { fontSize: 22, letterSpacing: 10, textAlign: 'center' },
+  person: { borderWidth: 2, borderRadius: 8, padding: 14, marginBottom: 10 },
+  personName: { fontSize: 16, fontWeight: '800' },
+  link: { alignItems: 'center', marginTop: 16 },
 });

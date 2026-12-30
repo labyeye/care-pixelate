@@ -72,6 +72,22 @@ const userSchema = new mongoose.Schema(
     failedLogins: { type: Number, default: 0 },
     lockUntil: { type: Date },
     lastLogin: { type: Date },
+    // WebAuthn passkeys; publicKey is base64url of the COSE key.
+    passkeys: {
+      type: [
+        {
+          credentialId: { type: String, required: true },
+          publicKey: { type: String, required: true },
+          counter: { type: Number, default: 0 },
+          transports: [String],
+          name: { type: String, default: "Passkey" },
+          createdAt: { type: Date, default: Date.now },
+          lastUsedAt: { type: Date },
+        },
+      ],
+      default: [],
+      select: false,
+    },
     // Fingerprints (hash of browser/app + platform) of devices that have signed in; a new one triggers an email.
     knownDevices: { type: [{ hash: String, name: String, at: { type: Date, default: Date.now } }], default: [], select: false },
   },
@@ -90,6 +106,9 @@ userSchema.pre("save", async function (next) {
 userSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
+
+// Passkey sign-in looks the user up by credential; sparse because most accounts have none.
+userSchema.index({ "passkeys.credentialId": 1 }, { sparse: true });
 
 // Terms & Privacy acceptance (see utils/terms.js)
 userSchema.add({

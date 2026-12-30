@@ -594,7 +594,7 @@ export default function LabOrdersPage() {
                             disabled={deleteOrder.isPending}
                             onClick={() =>
                               window.confirm(
-                                `Delete ${o.number}? This removes the order and its timeline permanently.`,
+                                `Delete ${o.number}? You can restore it from Trash.`,
                               ) && deleteOrder.mutate(o._id)
                             }
                           >

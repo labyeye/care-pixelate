@@ -1,6 +1,7 @@
 const express = require("express");
 const rateLimit = require("express-rate-limit");
 const c = require("../controllers/authController");
+const p = require("../controllers/passkeyController");
 const { protect, protectAccount } = require("../middleware/auth");
 
 const router = express.Router();
@@ -30,6 +31,9 @@ router.post("/login/otp/send", sensitiveLimiter, c.loginRequestOtp);
 router.post("/login/otp/verify", sensitiveLimiter, c.loginVerifyOtp);
 router.post("/login/select", sensitiveLimiter, c.loginSelect);
 
+router.post("/passkey/options", p.loginOptions);
+router.post("/passkey/verify", sensitiveLimiter, p.loginVerify);
+
 router.get("/me", protectAccount, c.getMe);
 router.post("/onboard", protectAccount, c.onboard);
 router.post("/logout", protectAccount, c.logout);
@@ -40,5 +44,11 @@ router.post("/phone/verify-otp", protect, sensitiveLimiter, c.verifyPhoneOtp);
 router.post("/2fa/totp/setup", protect, c.totpSetup);
 router.post("/2fa/totp/verify", protect, sensitiveLimiter, c.totpVerifySetup);
 router.post("/2fa/totp/disable", protect, sensitiveLimiter, c.totpDisable);
+router.get("/passkeys", protect, p.listPasskeys);
+router.post("/passkeys/options", protect, sensitiveLimiter, p.registerOptions);
+router.post("/passkeys", protect, p.registerVerify);
+router.delete("/passkeys/:id", protect, p.deletePasskey);
+router.get("/sessions", protect, p.listSessions);
+router.delete("/sessions/:id", protect, p.removeSession);
 
 module.exports = router;

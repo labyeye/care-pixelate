@@ -1,4 +1,5 @@
 // Offline check of patient-portal ownership + validation (models stubbed; never touches Mongo).
+process.env.JWT_SECRET = "test";
 const assert = require("assert");
 const path = require("path");
 const stub = (rel, exp) => {

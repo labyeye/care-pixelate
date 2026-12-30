@@ -148,6 +148,45 @@ export const api = {
     plans: () => get<any>('/billing/plans'),
     me: () => get<any>('/billing/me'),
   },
+  notifications: {
+    list: () => get<{ items: any[]; unread: number }>('/notifications'),
+    /** No id = mark everything read. */
+    read: (id?: string) => send<any>('POST', '/notifications/read', { id }),
+  },
+  announcements: {
+    list: () => get<any[]>('/announcements'),
+    create: (b: unknown) => send<any>('POST', '/announcements', b),
+    read: (id: string, acknowledge = false) =>
+      send<any>('POST', `/announcements/${id}/read`, { acknowledge }),
+    remove: (id: string) => send<any>('DELETE', `/announcements/${id}`),
+  },
+  support: {
+    list: () => get<any[]>('/support'),
+    create: (b: unknown) => send<any>('POST', '/support', b),
+    reply: (id: string, message: string) =>
+      send<any>('POST', `/support/${id}/reply`, { message }),
+    close: (id: string) => send<any>('POST', `/support/${id}/close`),
+  },
+  trash: {
+    list: () => get<any[]>('/trash', { limit: 200 }),
+    restore: (id: string) => send<any>('POST', `/trash/${id}/restore`),
+    purge: (id: string) => send<any>('DELETE', `/trash/${id}`),
+  },
+  security: {
+    sessions: () => get<any[]>('/auth/sessions'),
+    removeSession: (id: string) => send<any>('DELETE', `/auth/sessions/${id}`),
+    logoutAll: () => send<any>('POST', '/auth/logout-all'),
+    totpSetup: () => send<{ secret: string }>('POST', '/auth/2fa/totp/setup'),
+    totpVerify: (token: string) =>
+      send<any>('POST', '/auth/2fa/totp/verify', { token }),
+    totpDisable: (token: string) =>
+      send<any>('POST', '/auth/2fa/totp/disable', { token }),
+    changePassword: (currentPassword: string, newPassword: string) =>
+      send<{ token: string }>('PUT', '/auth/change-password', {
+        currentPassword,
+        newPassword,
+      }),
+  },
   tenant: {
     me: () => get<any>('/tenants/me'),
     update: (b: unknown) => send<any>('PUT', '/tenants/me', b),

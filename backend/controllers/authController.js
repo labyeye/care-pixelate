@@ -4,6 +4,8 @@ const jwt = require("jsonwebtoken");
 const validator = require("validator");
 const asyncHandler = require("express-async-handler");
 const User = require("../models/User");
+const Session = require("../models/Session");
+const { describeDevice } = require("../utils/devices");
 const Tenant = require("../models/Tenant");
 const Patient = require("../models/Patient");
 const Doctor = require("../models/Doctor");
@@ -20,10 +22,11 @@ const ACCESS_COOKIE_MAX_AGE = 15 * 60 * 1000;
 const TEN_MIN = 10 * 60 * 1000;
 
 // `tv` = token version (see User.tokenVersion); `ssa` = when the login happened, kept across refreshes so a
-// stolen cookie can't be refreshed forever.
+// stolen cookie can't be refreshed forever; `sid` = the signed-in device (models/Session), so it can be revoked alone.
 const SESSION_MAX_MS = (Number(process.env.SESSION_MAX_HOURS) || 24) * 60 * 60 * 1000;
-const signToken = (user, ssa = Math.floor(Date.now() / 1000)) =>
-  jwt.sign({ id: user._id, tv: user.tokenVersion || 0, ssa }, process.env.JWT_SECRET, {
+const MOBILE_SESSION_MAX_MS = (Number(process.env.MOBILE_SESSION_DAYS) || 30) * 24 * 60 * 60 * 1000;
+const signToken = (user, sid, ssa = Math.floor(Date.now() / 1000)) =>
+  jwt.sign({ id: user._id, tv: user.tokenVersion || 0, ssa, sid }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRE || "15m",
     algorithm: "HS256",
   });
@@ -45,6 +48,12 @@ const MAX_OTP_TRIES = 5;
 const MAX_LOGIN_FAILS = 4;
 const LOGIN_LOCK_MS = 30 * 60 * 1000;
 const LOCKED_MSG = "Account locked for 30 minutes after too many wrong passwords. Unlock it now with a WhatsApp OTP.";
+
+const clearAuthCookies = (res) => {
+  const domain = process.env.COOKIE_DOMAIN || undefined;
+  res.clearCookie("access_token", { domain });
+  res.clearCookie("csrf_token", { domain });
+};
 
 const setAuthCookies = (res, token) => {
   const csrfToken = crypto.randomBytes(24).toString("hex");
@@ -95,9 +104,20 @@ const pendingSecret = () => `${process.env.JWT_SECRET}:2fa`;
 const signPending = (id) =>
   jwt.sign({ id, purpose: "2fa" }, pendingSecret(), { expiresIn: "5m" });
 
-const sendSession = (req, res, user) => {
+// Registers this device and returns the token that belongs to it.
+const startSession = async (req, user) => {
+  const s = await Session.create({
+    userId: user._id,
+    tv: user.tokenVersion || 0,
+    ...describeDevice(req),
+    ip: req.ip || "",
+  });
+  return signToken(user, String(s._id));
+};
+
+const sendSession = async (req, res, user) => {
   require("../utils/devices").noteSignIn(req, user);
-  const token = signToken(user);
+  const token = await startSession(req, user);
   setAuthCookies(res, token);
   res.json({
     success: true,
@@ -246,7 +266,7 @@ const registerTenant = asyncHandler(async (req, res) => {
     throw err;
   }
 
-  const token = signToken(user);
+  const token = await startSession(req, user);
   setAuthCookies(res, token);
 
   res.status(201).json({
@@ -302,7 +322,7 @@ const registerAccount = asyncHandler(async (req, res) => {
     role: "tenant_owner",
     phone: phone10,
   });
-  sendSession(req, res.status(201), user);
+  await sendSession(req, res.status(201), user);
 });
 
 // @desc    Final onboarding step: create the organisation (14-day trial) for a tenant-less owner
@@ -547,7 +567,7 @@ const registerPatient = asyncHandler(async (req, res) => {
     throw err;
   }
 
-  const token = signToken(user);
+  const token = await startSession(req, user);
   setAuthCookies(res, token);
   res.status(201).json({
     success: true,
@@ -619,7 +639,7 @@ const login = asyncHandler(async (req, res) => {
     });
   }
 
-  sendSession(req, res, user);
+  await sendSession(req, res, user);
 });
 
 // @desc    Finish login for a 2FA-enabled account
@@ -660,7 +680,7 @@ const verify2FA = asyncHandler(async (req, res) => {
     throw new Error("Invalid authenticator code");
   }
   assertActive(res, user);
-  sendSession(req, res, user);
+  await sendSession(req, res, user);
 });
 
 // @desc    Get current authenticated user + tenant
@@ -681,7 +701,9 @@ const getMe = asyncHandler(async (req, res) => {
 // @desc    Refresh the access token cookie
 // @route   POST /api/auth/refresh
 const refresh = asyncHandler(async (req, res) => {
-  const token = req.cookies && req.cookies.access_token;
+  // Phones have no cookie jar: they send the (possibly expired) Bearer token and get a new one back.
+  const bearer = /^Bearer (.+)$/.exec(req.headers.authorization || "")?.[1];
+  const token = bearer || (req.cookies && req.cookies.access_token);
   if (!token) {
     res.status(401);
     throw new Error("Not authorized");
@@ -690,8 +712,8 @@ const refresh = asyncHandler(async (req, res) => {
   let decoded;
   try {
     decoded = jwt.verify(token, process.env.JWT_SECRET, {
-      clockTolerance: 60 * 60,
       algorithms: ["HS256"],
+      ...(bearer ? { ignoreExpiration: true } : { clockTolerance: 60 * 60 }),
     });
   } catch {
     res.status(401);
@@ -704,24 +726,32 @@ const refresh = asyncHandler(async (req, res) => {
     user.status === "inactive" ||
     decoded.purpose ||
     (decoded.tv || 0) !== (user.tokenVersion || 0) ||
-    // The sliding refresh has a ceiling: after SESSION_MAX_HOURS the person signs in again.
-    Date.now() - (Number(decoded.ssa) || 0) * 1000 > SESSION_MAX_MS
+    // A token whose expiry is ignored must at least belong to a device that can be signed out.
+    (bearer && !decoded.sid)
   ) {
     res.status(401);
     throw new Error("Not authorized");
   }
 
-  const newToken = signToken(user, decoded.ssa);
-  setAuthCookies(res, newToken);
+  const session = decoded.sid ? await Session.findOne({ _id: decoded.sid, userId: user._id }).select("platform") : null;
+  // The sliding refresh has a ceiling, after which the person signs in again: SESSION_MAX_HOURS in a browser,
+  // MOBILE_SESSION_DAYS in the app (its token sits in the phone's keystore).
+  const maxMs = bearer && ["android", "ios"].includes(session?.platform) ? MOBILE_SESSION_MAX_MS : SESSION_MAX_MS;
+  if ((decoded.sid && !session) || Date.now() - (Number(decoded.ssa) || 0) * 1000 > maxMs) {
+    res.status(401);
+    throw new Error("Not authorized");
+  }
+  const newToken = signToken(user, decoded.sid, decoded.ssa);
+  if (!bearer) setAuthCookies(res, newToken);
 
-  res.json({ success: true, data: { refreshed: true } });
+  res.json({ success: true, data: { refreshed: true, ...(bearer && { token: newToken }) } });
 });
 
 // @desc    Logout — clear auth cookies
 // @route   POST /api/auth/logout
 const logout = asyncHandler(async (req, res) => {
-  res.clearCookie("access_token", { domain: process.env.COOKIE_DOMAIN || undefined });
-  res.clearCookie("csrf_token", { domain: process.env.COOKIE_DOMAIN || undefined });
+  if (req.sessionId) await Session.deleteOne({ _id: req.sessionId, userId: req.user._id });
+  clearAuthCookies(res);
   res.json({ success: true, data: {} });
 });
 
@@ -778,8 +808,7 @@ const resetPassword = asyncHandler(async (req, res) => {
   user.resetPasswordTokenHash = undefined;
   user.resetPasswordExpires = undefined;
   await user.save();
-  res.clearCookie("access_token", { domain: process.env.COOKIE_DOMAIN || undefined });
-  res.clearCookie("csrf_token", { domain: process.env.COOKIE_DOMAIN || undefined });
+  clearAuthCookies(res);
   res.json({
     success: true,
     data: {},
@@ -967,7 +996,7 @@ const loginSelect = asyncHandler(async (req, res) => {
     throw new Error("Account not found");
   }
   assertActive(res, user);
-  sendSession(req, res, user);
+  await sendSession(req, res, user);
 });
 
 // --- Account security (authenticated) ---
@@ -1081,18 +1110,20 @@ const changePassword = asyncHandler(async (req, res) => {
   user.password = String(newPassword); // policy + history are enforced by the model; the save bumps tokenVersion
   await user.save();
   sendSecurityAlertEmail({ to: user.email, name: user.name, what: "Your NestDoc password was just changed." }).catch(() => {});
-  sendSession(req, res, user); // this device stays signed in, every other one is signed out
+  await sendSession(req, res, user); // this device stays signed in, every other one is signed out
 });
 
 // @route   POST /api/auth/logout-all: signs every device out (this one too)
 const logoutAll = asyncHandler(async (req, res) => {
   await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
-  res.clearCookie("access_token", { domain: process.env.COOKIE_DOMAIN || undefined });
-  res.clearCookie("csrf_token", { domain: process.env.COOKIE_DOMAIN || undefined });
+  clearAuthCookies(res);
   res.json({ success: true, data: {} });
 });
 
 module.exports = {
+  sendSession,
+  assertActive,
+  clearAuthCookies,
   changePassword,
   logoutAll,
   registerTenant,

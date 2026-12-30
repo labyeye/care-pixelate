@@ -1,4 +1,5 @@
 const asyncHandler = require("express-async-handler");
+const { trashOne } = require("../utils/trash");
 const Patient = require("../models/Patient");
 const Tenant = require("../models/Tenant");
 const { pick, pageOpts, searchFilter } = require("../utils/pick");
@@ -115,10 +116,10 @@ const update = asyncHandler(async (req, res) => {
 });
 
 const remove = asyncHandler(async (req, res) => {
-  const patient = await Patient.findOneAndDelete({
+  const patient = await trashOne(Patient, {
     _id: req.params.id,
     tenantId: req.tenantId,
-  });
+  }, req);
   if (!patient) {
     res.status(404);
     throw new Error("Patient not found");

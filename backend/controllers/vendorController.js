@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const asyncHandler = require("express-async-handler");
+const { trashOne } = require("../utils/trash");
 const Vendor = require("../models/Vendor");
 const Medicine = require("../models/Medicine");
 const PurchaseInvoice = require("../models/PurchaseInvoice");
@@ -188,10 +189,10 @@ const remove = asyncHandler(async (req, res) => {
       409,
       `${inUse} medicine(s) are linked to this vendor — mark it inactive instead`,
     );
-  const v = await Vendor.findOneAndDelete({
+  const v = await trashOne(Vendor, {
     _id: req.params.id,
     tenantId: req.tenantId,
-  });
+  }, req);
   if (!v) fail(res, 404, "Vendor not found");
   res.json({ success: true, data: {} });
 });

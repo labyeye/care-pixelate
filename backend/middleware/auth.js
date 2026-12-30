@@ -4,6 +4,7 @@ const User = require("../models/User");
 const terms = require("../utils/terms");
 const { effectivePages, PAGE_KEYS, canOpen } = require("../utils/permissions");
 const Tenant = require("../models/Tenant");
+const Session = require("../models/Session");
 
 // `allowNoTenant` lets a freshly-registered owner (no organisation yet) through
 // to the account/onboarding routes only. Every data route uses `protect`
@@ -40,6 +41,19 @@ const authenticate = (allowNoTenant) =>
     if (!user || decoded.purpose || (decoded.tv || 0) !== (user.tokenVersion || 0)) {
       res.status(401);
       throw new Error("Not authorized");
+    }
+
+    // Tokens carry the device's session id; a device signed out from the list is refused here. Tokens issued before
+    // sessions existed have no sid and simply run out.
+    if (decoded.sid) {
+      const session = await Session.findOne({ _id: decoded.sid, userId: user._id }).select("lastActiveAt");
+      if (!session) {
+        res.status(401);
+        throw new Error("Not authorized");
+      }
+      if (Date.now() - session.lastActiveAt.getTime() > 5 * 60 * 1000)
+        Session.updateOne({ _id: session._id }, { $set: { lastActiveAt: new Date(), ip: req.ip || "" } }).catch(() => {});
+      req.sessionId = String(session._id);
     }
 
     if (user.status === "inactive") {

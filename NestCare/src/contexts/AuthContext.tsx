@@ -40,7 +40,10 @@ interface AuthContextType {
   pages: string[] | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /** Returns a pendingToken when the account needs its authenticator code (see OTPScreen). */
+  login: (email: string, password: string) => Promise<string | undefined>;
+  finishLogin: (data: any) => Promise<void>;
+  reloadMe: () => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   registerPatient: (payload: PatientRegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
@@ -52,7 +55,9 @@ const AuthContext = createContext<AuthContextType>({
   pages: null,
   isAuthenticated: false,
   isLoading: true,
-  login: async () => {},
+  login: async () => undefined,
+  finishLogin: async () => {},
+  reloadMe: async () => {},
   register: async () => {},
   registerPatient: async () => {},
   logout: async () => {},
@@ -69,10 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const token = await storage.getItem('token');
         if (token) {
-          const res = await authAPI.getMe();
-          setUser(res.data.user);
-          setTenant(res.data.tenant);
-          setPages((res.data as any).pages ?? null);
+          await reloadMe();
         }
       } catch {
         await removeToken();
@@ -82,20 +84,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  const login = async (email: string, password: string) => {
-    const res = await authAPI.login(email, password);
-    const token = res.data?.token;
-    if (!token) {
+  /** Stores the session a successful sign-in returned (password, authenticator code or OTP). */
+  const finishLogin = async (data: any) => {
+    if (!data?.token) {
       throw new Error('Login failed: no token received from server');
     }
-    await setToken(token);
-    await storage.setItem('user', JSON.stringify(res.data.user));
-    setUser(res.data.user);
-    setTenant(res.data.tenant ?? null);
-    authAPI
-      .getMe()
-      .then(m => setPages((m.data as any).pages ?? null))
-      .catch(() => {});
+    await setToken(data.token);
+    await storage.setItem('user', JSON.stringify(data.user));
+    setUser(data.user);
+    setTenant(data.tenant ?? null);
+    reloadMe().catch(() => {});
+  };
+
+  const reloadMe = async () => {
+    const m = (await authAPI.getMe()).data as any;
+    setUser(m.user);
+    setTenant(m.tenant);
+    setPages(m.pages ?? null);
+  };
+
+  const login = async (email: string, password: string) => {
+    const data = (await authAPI.login(email, password)).data as any;
+    if (data?.requires2FA) return data.pendingToken as string;
+    await finishLogin(data);
+    return undefined;
   };
 
   const register = async (payload: RegisterPayload) => {
@@ -143,6 +155,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!user,
         isLoading,
         login,
+        finishLogin,
+        reloadMe,
         register,
         registerPatient,
         logout,
