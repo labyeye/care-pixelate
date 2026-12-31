@@ -100,10 +100,15 @@ if (process.env.NODE_ENV === "development") {
 }
 
 // Usage/health metrics + account control for the CRM dashboard.
-const tele = require("./utils/telemetry")("NESTCARE_SECRET");
+const crmCfg = require("./utils/crmReportConfig");
+const crmReports = require("./utils/crmReports")(crmCfg);
+const tele = require("./utils/telemetry")("NESTCARE_SECRET", crmReports.activity);
 app.use(tele.middleware);
 app.use("/api/telemetry", tele.ingest);
 app.use("/api/crm/metrics", tele.metrics);
+app.use("/api/crm/adoption", tele.guard, crmReports.router);
+app.use("/api/crm/insights", tele.guard, require("./utils/usageInsights")(crmCfg));
+app.use("/api/crm", require("./utils/crmBilling")(crmCfg, tele.guard));
 app.use("/api/crm/accounts", require("./utils/crmAccounts")("NESTCARE_SECRET", require("./utils/crmAdapter")));
 
 app.use("/api/auth", authLimiter, require("./routes/authRoutes"));
@@ -164,6 +169,7 @@ app.use("/api/announcements", require("./routes/announcementRoutes"));
 app.use("/api/support", require("./routes/supportRoutes"));
 app.use("/api/summary", require("./routes/summaryRoutes"));
 app.use("/api/reports", audit("report"), require("./routes/reportRoutes"));
+app.use("/api/nesto", require("./routes/nestoRoutes")); // read-only data for the Nesto assistant; off until NESTO_URL is set
 app.use("/api", audit("compliance"), require("./routes/complianceRoutes"));
 
 app.get("/api/health", (req, res) => {

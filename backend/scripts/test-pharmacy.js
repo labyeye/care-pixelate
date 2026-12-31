@@ -49,7 +49,7 @@ const call = async (fn, req) => {
     };
     Promise.resolve(
       fn(
-        { params: {}, query: {}, body: {}, ...req },
+        { params: {}, query: {}, body: {}, headers: {}, ...req },
         {
           ...res,
           status: (c) => {

@@ -233,7 +233,11 @@ export default function AppNavigator() {
   }
 
   return (
-    <NavigationContainer ref={navigationRef} onStateChange={trackNavState}>
+    <NavigationContainer
+      ref={navigationRef}
+      onReady={() => trackNavState(navigationRef.getRootState())}
+      onStateChange={trackNavState}
+    >
       <RootStack.Navigator
         screenOptions={{ headerShown: false }}
         initialRouteName="Splash"

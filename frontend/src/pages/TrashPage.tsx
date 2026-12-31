@@ -35,7 +35,7 @@ export default function TrashPage() {
   });
 
   const act = useMutation({
-    mutationFn: ({ id, purge }: { id: string; purge?: boolean }) => (purge ? trashAPI.purge(id) : trashAPI.restore(id)),
+    mutationFn: ({ id, purge }: { id: string; purge?: boolean }): Promise<unknown> => (purge ? trashAPI.purge(id) : trashAPI.restore(id)),
     onSuccess: (_r, v) => {
       toast.success(v.purge ? "Deleted for good" : "Restored");
       qc.invalidateQueries(); // the record is back in its own list, the summary cards and here

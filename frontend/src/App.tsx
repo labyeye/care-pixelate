@@ -1,5 +1,7 @@
+const ConnectNestoPage = lazy(() => import("@/pages/ConnectNestoPage"));
 const PaymentReturnPage = lazy(() => import("./pages/PaymentReturnPage"));
 import { useUsageTracker } from "@/hooks/useUsageTracker";
+import { useNestoReturn } from "@/hooks/useNestoReturn";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { TopLoader } from "@/components/ui/TopLoader";
 import TermsGate from "@/components/TermsGate";
@@ -153,6 +155,7 @@ function OnboardingRoute() {
 
 function AppRoutes() {
   useUsageTracker();
+  useNestoReturn(useAuth().isAuthenticated);
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
@@ -456,6 +459,7 @@ function AppRoutes() {
         }
       />
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/connect-nesto" element={<ConnectNestoPage />} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
       </Suspense>
